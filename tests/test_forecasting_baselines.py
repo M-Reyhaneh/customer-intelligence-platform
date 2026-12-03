@@ -5,7 +5,6 @@ import pandas as pd
 import pytest
 from pandas.testing import assert_frame_equal
 
-from forecasting_data import TRAIN_END, VALIDATION_END, TRAIN_WEEKS
 from forecasting_baselines import (
     BASELINES,
     DEVELOPMENT_WEEKS,
@@ -15,6 +14,7 @@ from forecasting_baselines import (
     metric_table,
     walk_forward_baselines,
 )
+from forecasting_data import TRAIN_END, TRAIN_WEEKS, VALIDATION_END
 
 
 def history():
