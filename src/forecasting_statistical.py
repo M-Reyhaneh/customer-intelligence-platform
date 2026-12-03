@@ -32,7 +32,9 @@ def _run_smoothing(x, alpha, beta, phi):
     for actual in x[1:]:
         forecast = max(0.0, level + phi * trend)
         sse += (float(actual) - forecast) ** 2
-        new_level = alpha * actual + (1 - alpha) * (level + phi * trend)
+        projected_level = level + phi * trend
+        # Innovation form preserves a constant series without rounding drift.
+        new_level = actual if alpha == 1 else projected_level + alpha * (actual - projected_level)
         trend = beta * (new_level - level) + (1 - beta) * phi * trend
         level = new_level
     return float(max(0.0, level + phi * trend)), float(sse / (len(x) - 1))
