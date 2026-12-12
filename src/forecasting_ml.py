@@ -117,3 +117,50 @@ def walk_forward_ml(history):
                     "prediction": float(prediction), "mase_scale": float(scale[category]),
                 })
     return pd.DataFrame(records)
+
+
+RESIDUAL_MODEL = "residual_ridge"
+
+
+def predict_residual_ridge(train, current):
+    """Fit Ridge on signed naive residuals and return corrections and counts.
+
+    Current rows need features only. Negative corrections are allowed;
+    clipping applies only after adding the naive forecast.
+    """
+    x_train = train.loc[:, list(FEATURES)]
+    x_current = current.loc[:, list(FEATURES)]
+    target = train["actual"] - train["lag_1"]
+    pipeline = make_model("global_ridge")
+    pipeline.fit(x_train, target)
+    correction = pipeline.predict(x_current)
+    forecast = np.maximum(0.0, current["lag_1"].to_numpy(dtype=float) + correction)
+    return correction, forecast
+
+
+def walk_forward_residual(history):
+    """Evaluate a fixed residual Ridge configuration on validation only."""
+    _validate_history(history)
+    if not history.index.equals(DEVELOPMENT_WEEKS):
+        raise ValueError("Expected the complete development calendar.")
+    labeled = supervised_history(history)
+    scale = history.loc[history.index < TRAIN_END].diff().abs().iloc[1:].mean()
+    records = []
+    for origin in VALIDATION_WEEKS:
+        train = labeled.loc[labeled["week_start"] < origin]
+        current = labeled.loc[labeled["week_start"] == origin]
+        corrections, predictions = predict_residual_ridge(
+            train, current.loc[:, list(FEATURES)],
+        )
+        for category, actual, naive, correction, prediction in zip(
+            current["category"], current["actual"], current["lag_1"],
+            corrections, predictions, strict=True,
+        ):
+            records.append({
+                "week_start": origin, "category": category, "model": RESIDUAL_MODEL,
+                "history_weeks": len(history.loc[history.index < origin]),
+                "train_rows": len(train), "actual": float(actual),
+                "naive_prediction": float(naive), "correction": float(correction),
+                "prediction": float(prediction), "mase_scale": float(scale[category]),
+            })
+    return pd.DataFrame(records)
