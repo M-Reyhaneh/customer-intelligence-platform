@@ -1,0 +1,54 @@
+name: Forecast CI
+
+on:
+  push:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: olist_forecast_test
+          POSTGRES_USER: forecast_test
+          POSTGRES_PASSWORD: ci-disposable-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.14.4'
+      - name: Install project and test tools
+        run: python -m pip install -e '.[dev]'
+      - name: Lint and imports
+        run: |
+          python -m ruff check .
+          python -m ruff check . --select I
+      - name: Unit and regression tests
+        run: python -m pytest -q -m 'not integration'
+      - name: Installed CLI smoke test
+        run: olist-forecast --help
+      - name: PostgreSQL integration tests
+        env:
+          OLIST_RUN_INTEGRATION: '1'
+          DB_HOST: localhost
+          DB_PORT: '5432'
+          DB_NAME: olist_forecast_test
+          DB_USER: forecast_test
+          DB_PASSWORD: ci-disposable-password
+        run: python -m pytest -q -m integration
