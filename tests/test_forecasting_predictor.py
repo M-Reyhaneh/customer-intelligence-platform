@@ -1,6 +1,6 @@
 """Verify the standalone predictor with synthetic data only."""
 
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 
 import numpy as np
 import pandas as pd
@@ -85,7 +85,7 @@ def test_rejects_invalid_count(counts, value):
         (TARGET, TARGET),
         (TARGET, SOURCE),
         ("2018-08-20", TARGET),
-        (SOURCE, datetime(2018, 8, 27)),
+        (SOURCE, datetime(2018, 8, 27, tzinfo=UTC)),
     ],
 )
 def test_rejects_invalid_week_boundary(counts, source, target):
