@@ -1,0 +1,31 @@
+{
+  "model": "naive",
+  "decision_commit": "b2991d49868f7d0bf407c165e1fd2c1c4ca865bc",
+  "code_commit": "3c40e75b37e2b9fdfdcbece6d09cd904dd569621",
+  "git_status_before_notebook_save": "?? reports/forecasting_final/",
+  "input_sha256": "2126bb83bcb17145cd9f7e922b14d8f0819ca409cf86cc651ae0ce5f69ca5380",
+  "python": "3.14.4",
+  "packages": {
+    "numpy": "2.4.4",
+    "pandas": "3.0.2",
+    "matplotlib": "3.10.9",
+    "psycopg": "3.3.6",
+    "scikit-learn": "1.8.0"
+  },
+  "categories": [
+    "bed_bath_table",
+    "sports_leisure",
+    "furniture_decor",
+    "health_beauty",
+    "computers_accessories",
+    "housewares",
+    "toys",
+    "garden_tools",
+    "watches_gifts",
+    "cool_stuff"
+  ],
+  "test_start": "2018-05-07",
+  "test_end_exclusive": "2018-08-27",
+  "horizon_weeks": 1,
+  "test_rows": 160
+}
