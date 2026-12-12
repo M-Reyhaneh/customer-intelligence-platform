@@ -12,6 +12,7 @@ dependencies = [
     "pandas>=3.0",
     "matplotlib>=3.10",
     "scipy>=1.17.1",
+    "scikit-learn>=1.8,<2",
     "psycopg[binary]>=3.2",
     "python-dotenv>=1.0",
 ]
@@ -24,7 +25,7 @@ dev = [
 ]
 
 [tool.setuptools]
-py-modules = ["data_cleaning", "forecasting_data", "forecasting_diagnostics", "forecasting_baselines", "forecasting_statistical"]
+py-modules = ["data_cleaning", "forecasting_data", "forecasting_diagnostics", "forecasting_baselines", "forecasting_statistical", "forecasting_ml"]
 package-dir = {"" = "src"}
 
 [tool.pytest.ini_options]
