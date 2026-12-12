@@ -72,3 +72,11 @@ olist-forecast --forecast-week 2018-08-27 --output-dir reports/forecasting_runs/
 `python -m forecasting_cli` accepts the same arguments. `--repo-root` defaults to the working directory and must identify the trusted checkout containing the SQL. Paths are relative to the current working directory unless absolute. Omit `--env-file` to use process environment only. No password argument is accepted.
 
 Exit codes: 0 success/help, 2 invalid command-line usage, 1 handled runtime failure, 130 keyboard interruption caught during execution. Logs go to standard error; stages, safe counts and elapsed seconds are reported without raw driver exception text, configuration values or credentials. Unexpected runtime errors produce a generic failure message rather than a traceback at the CLI boundary. The Python API still raises exceptions for programmatic callers.
+
+## Integration tests and continuous integration
+
+The default local suite uses synthetic unit-test inputs and skips the three PostgreSQL integration cases unless explicitly enabled. Run `python -m pytest -q -m "not integration"` for the unit/regression suite. GitHub Actions uses a disposable PostgreSQL 16 service, Python 3.14.4, the installed CLI, and the real project SQL. It verifies source-window boundaries, zero filling, coverage, reconciliation, artifact hashes, repeated runs and rejection of invalid extracts. It does not download Olist or connect to a production database.
+
+The integration tests require `OLIST_RUN_INTEGRATION=1` and process DB_* variables targeting a dedicated empty database named `olist_forecast_test`. They create and remove their own synthetic analytics schema and refuse to run if that schema already exists. Never point them at the Olist database. CI uses a public synthetic password for its ephemeral service only; do not reuse it elsewhere.
+
+CI runs on branch pushes and pull requests targeting main with read-only repository permissions. Dependency minimums remain in pyproject.toml; CI resolves compatible releases, so this is not a fully locked environment. No deployment is performed.

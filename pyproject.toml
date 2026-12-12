@@ -34,6 +34,7 @@ package-dir = {"" = "src"}
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
+markers = ["integration: requires a disposable PostgreSQL database"]
 
 [tool.ruff]
 extend-exclude = ["notebooks"]
