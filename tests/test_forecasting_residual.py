@@ -5,7 +5,11 @@ import pandas as pd
 import pytest
 from pandas.testing import assert_frame_equal
 
-from forecasting_baselines import DEVELOPMENT_WEEKS, VALIDATION_WEEKS, walk_forward_baselines
+from forecasting_baselines import (
+    DEVELOPMENT_WEEKS,
+    VALIDATION_WEEKS,
+    walk_forward_baselines,
+)
 from forecasting_data import TRAIN_END
 from forecasting_ml import (
     FEATURES,
