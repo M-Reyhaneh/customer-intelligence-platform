@@ -24,7 +24,11 @@ def weekly():
 
 
 def validate(weekly, **kwargs):
-    options = dict(source_week=SOURCE, coverage_dates=DAYS, expected_total=40)
+    options = {
+        "source_week": SOURCE,
+        "coverage_dates": DAYS,
+        "expected_total": 40,
+    }
     return validate_source_week(weekly, **(options | kwargs))
 
 
