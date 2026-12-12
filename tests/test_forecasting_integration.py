@@ -39,50 +39,48 @@ def synthetic_db():
     config = load_db_config()
     if config.dbname != TEST_DB:
         pytest.fail(f"Integration tests require database {TEST_DB}.")
-    with connect(config) as conn:
-        with conn.cursor() as cur:
-            cur.execute("SELECT current_database(), to_regnamespace('analytics') IS NULL")
-            if cur.fetchone() != (TEST_DB, True):
-                pytest.fail("Integration database must not contain an analytics schema.")
-            cur.execute("CREATE SCHEMA analytics")
-            cur.execute("""
-                CREATE TABLE analytics.fact_orders (order_purchase_date date NOT NULL)
-            """)
-            cur.execute("""
-                CREATE TABLE analytics.dim_products (
-                    product_id text PRIMARY KEY,
-                    product_category_name_display text NOT NULL
-                )
-            """)
-            cur.execute("""
-                CREATE TABLE analytics.fact_order_items (
-                    product_id text NOT NULL, order_purchase_date date NOT NULL
-                )
-            """)
-            cur.execute("""
-                INSERT INTO analytics.fact_orders
-                SELECT DATE '2018-08-20' + i FROM generate_series(0, 6) AS t(i)
-            """)
-            cur.execute("""
-                INSERT INTO analytics.dim_products VALUES
-                ('a', 'bed_bath_table'), ('b', 'furniture_decor'), ('c', 'other')
-            """)
-            cur.execute("""
-                INSERT INTO analytics.fact_order_items VALUES
-                ('a', '2018-08-20'), ('a', '2018-08-26'),
-                ('b', '2018-08-24'), ('c', '2018-08-23'),
-                ('a', '2018-08-19'), ('a', '2018-08-27')
-            """)
+    with connect(config) as conn, conn.cursor() as cur:
+        cur.execute("SELECT current_database(), to_regnamespace('analytics') IS NULL")
+        if cur.fetchone() != (TEST_DB, True):
+            pytest.fail("Integration database must not contain an analytics schema.")
+        cur.execute("CREATE SCHEMA analytics")
+        cur.execute("""
+            CREATE TABLE analytics.fact_orders (order_purchase_date date NOT NULL)
+        """)
+        cur.execute("""
+            CREATE TABLE analytics.dim_products (
+                product_id text PRIMARY KEY,
+                product_category_name_display text NOT NULL
+            )
+        """)
+        cur.execute("""
+            CREATE TABLE analytics.fact_order_items (
+                product_id text NOT NULL, order_purchase_date date NOT NULL
+            )
+        """)
+        cur.execute("""
+            INSERT INTO analytics.fact_orders
+            SELECT DATE '2018-08-20' + i FROM generate_series(0, 6) AS t(i)
+        """)
+        cur.execute("""
+            INSERT INTO analytics.dim_products VALUES
+            ('a', 'bed_bath_table'), ('b', 'furniture_decor'), ('c', 'other')
+        """)
+        cur.execute("""
+            INSERT INTO analytics.fact_order_items VALUES
+            ('a', '2018-08-20'), ('a', '2018-08-26'),
+            ('b', '2018-08-24'), ('c', '2018-08-23'),
+            ('a', '2018-08-19'), ('a', '2018-08-27')
+        """)
     try:
         yield config
     finally:
-        with connect(config) as conn:
-            with conn.cursor() as cur:
-                cur.execute("""
-                    DROP TABLE analytics.fact_order_items,
-                        analytics.fact_orders, analytics.dim_products
-                """)
-                cur.execute("DROP SCHEMA analytics")
+        with connect(config) as conn, conn.cursor() as cur:
+            cur.execute("""
+                DROP TABLE analytics.fact_order_items,
+                    analytics.fact_orders, analytics.dim_products
+            """)
+            cur.execute("DROP SCHEMA analytics")
 
 
 def run_cli(output_dir):
@@ -140,18 +138,17 @@ def test_real_postgres_cli_and_reproducibility(synthetic_db, tmp_path):
     ["missing_coverage", "unmatched_product"],
 )
 def test_real_database_defects_prevent_publication(synthetic_db, tmp_path, defect):
-    with connect(synthetic_db) as conn:
-        with conn.cursor() as cur:
-            if defect == "missing_coverage":
-                cur.execute("""
-                    DELETE FROM analytics.fact_orders
-                    WHERE order_purchase_date = DATE '2018-08-22'
-                """)
-            else:
-                cur.execute("""
-                    INSERT INTO analytics.fact_order_items
-                    VALUES ('unknown-product', '2018-08-22')
-                """)
+    with connect(synthetic_db) as conn, conn.cursor() as cur:
+        if defect == "missing_coverage":
+            cur.execute("""
+                DELETE FROM analytics.fact_orders
+                WHERE order_purchase_date = DATE '2018-08-22'
+            """)
+        else:
+            cur.execute("""
+                INSERT INTO analytics.fact_order_items
+                VALUES ('unknown-product', '2018-08-22')
+            """)
 
     output = tmp_path / "failed"
     result = run_cli(output)
