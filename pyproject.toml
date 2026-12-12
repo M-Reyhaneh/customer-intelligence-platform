@@ -25,7 +25,7 @@ dev = [
 ]
 
 [tool.setuptools]
-py-modules = ["data_cleaning", "forecasting_data", "forecasting_diagnostics", "forecasting_baselines", "forecasting_statistical", "forecasting_ml", "forecasting_final", "forecasting_predictor", "forecasting_config", "forecasting_batch_data", "forecasting_db"]
+py-modules = ["data_cleaning", "forecasting_data", "forecasting_diagnostics", "forecasting_baselines", "forecasting_statistical", "forecasting_ml", "forecasting_final", "forecasting_predictor", "forecasting_config", "forecasting_batch_data", "forecasting_db", "forecasting_artifacts", "forecasting_pipeline"]
 package-dir = {"" = "src"}
 
 [tool.pytest.ini_options]

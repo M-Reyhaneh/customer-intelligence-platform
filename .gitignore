@@ -39,3 +39,6 @@ Thumbs.db
 .vscode/
 # Python package metadata
 *.egg-info/
+
+# Local batch forecast runs
+reports/forecasting_runs/
