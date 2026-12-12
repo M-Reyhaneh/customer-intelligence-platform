@@ -10,7 +10,12 @@ import pytest
 
 from forecasting_batch_data import validate_source_week
 from forecasting_config import DatabaseConfig
-from forecasting_db import COVERAGE_SQL, TOTAL_SQL, DatabaseExtractionError, extract_source_week
+from forecasting_db import (
+    COVERAGE_SQL,
+    TOTAL_SQL,
+    DatabaseExtractionError,
+    extract_source_week,
+)
 from forecasting_final import SELECTED_CATEGORIES
 from forecasting_predictor import predict_next_week
 
