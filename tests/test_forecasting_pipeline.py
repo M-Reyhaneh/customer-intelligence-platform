@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import logging
 from datetime import date, timedelta
 from unittest.mock import Mock
 
@@ -123,3 +124,22 @@ def test_invalid_model_output_never_publishes(tmp_path, boundary, monkeypatch):
     with pytest.raises(ValueError, match="Invalid forecast"):
         run(tmp_path)
     assert not (tmp_path / "run").exists()
+
+def test_stage_logs_and_no_credentials(tmp_path, boundary, caplog):
+    with caplog.at_level(logging.INFO, logger="forecasting_pipeline"):
+        run(tmp_path)
+    stages = [
+        record.getMessage().split()[0]
+        for record in caplog.records
+        if record.name == "forecasting_pipeline"
+        and record.getMessage().startswith("stage=")
+    ]
+    assert stages == [
+        "stage=preflight", "stage=configuration", "stage=extraction",
+        "stage=validation", "stage=prediction", "stage=output_validation",
+        "stage=metadata", "stage=publication",
+    ]
+    assert "reconciled_items=40" in caplog.text
+    assert "forecast_rows=10" in caplog.text
+    assert "publication_complete" in caplog.text
+    assert "synthetic-secret" not in caplog.text

@@ -60,3 +60,15 @@ Companion `run_metadata.json`: contract version, model identifier, frozen decisi
 - Regression: existing historical artifacts and model decision unchanged; existing suite plus new targeted tests and lint pass. Use synthetic inputs for negative tests; do not use holdout outcomes to change model decisions.
 
 Implementation order: pure predictor and tests; database extraction/configuration and validation; pipeline and artifact writing; CLI/logging; integration tests/CI; monitoring and system-design review. No FastAPI, model registry, scheduler, Docker or cloud requirement for this gate.
+
+## Command-line interface
+
+Install from the checkout with `python -m pip install -e .`. From the repository root:
+
+```powershell
+olist-forecast --forecast-week 2018-08-27 --output-dir reports/forecasting_runs/cli-01 --env-file .env
+```
+
+`python -m forecasting_cli` accepts the same arguments. `--repo-root` defaults to the working directory and must identify the trusted checkout containing the SQL. Paths are relative to the current working directory unless absolute. Omit `--env-file` to use process environment only. No password argument is accepted.
+
+Exit codes: 0 success/help, 2 invalid command-line usage, 1 handled runtime failure, 130 keyboard interruption caught during execution. Logs go to standard error; stages, safe counts and elapsed seconds are reported without raw driver exception text, configuration values or credentials. Unexpected runtime errors produce a generic failure message rather than a traceback at the CLI boundary. The Python API still raises exceptions for programmatic callers.

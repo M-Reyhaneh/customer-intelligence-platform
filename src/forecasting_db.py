@@ -1,5 +1,6 @@
 """Extract one source week and its quality evidence from PostgreSQL."""
 
+import logging
 from dataclasses import dataclass
 from datetime import date, timedelta
 from pathlib import Path
@@ -8,6 +9,8 @@ import pandas as pd
 import psycopg
 
 from forecasting_config import DatabaseConfig
+
+logger = logging.getLogger(__name__)
 
 COVERAGE_SQL = """
 SELECT DISTINCT order_purchase_date
@@ -103,6 +106,7 @@ def extract_source_week(
             stage = "transaction completion"
     except psycopg.Error:
         # Driver diagnostics may contain connection details; keep this boundary safe.
+        logger.error("database_failure stage=%s", stage)
         raise DatabaseExtractionError(f"Database extraction failed at {stage}.") from None
 
     return SourceWeekExtract(
