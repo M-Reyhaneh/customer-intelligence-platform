@@ -1,0 +1,3 @@
+experiment = "olist-development-backtest"
+seed = 42
+trials_per_family = 8
