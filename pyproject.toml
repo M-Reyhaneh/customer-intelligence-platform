@@ -21,6 +21,7 @@ dependencies = [
 olist-forecast = "forecasting_cli:main"
 
 [project.optional-dependencies]
+tracking = ["mlflow==3.18.1"]
 dev = [
     "pytest>=9",
     "ruff>=0.6",
@@ -28,7 +29,7 @@ dev = [
 ]
 
 [tool.setuptools]
-py-modules = ["data_cleaning", "forecasting_data", "forecasting_diagnostics", "forecasting_baselines", "forecasting_statistical", "forecasting_ml", "forecasting_final", "forecasting_predictor", "forecasting_config", "forecasting_batch_data", "forecasting_db", "forecasting_artifacts", "forecasting_pipeline", "forecasting_cli"]
+py-modules = ["data_cleaning", "forecasting_data", "forecasting_diagnostics", "forecasting_baselines", "forecasting_statistical", "forecasting_ml", "forecasting_final", "forecasting_predictor", "forecasting_config", "forecasting_batch_data", "forecasting_db", "forecasting_artifacts", "forecasting_pipeline", "forecasting_cli", "forecasting_tracking"]
 package-dir = {"" = "src"}
 
 [tool.pytest.ini_options]
