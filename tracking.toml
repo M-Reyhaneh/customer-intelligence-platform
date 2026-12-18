@@ -1,0 +1,2 @@
+experiment = "olist-demand-forecasting"
+models = ["naive", "global_ridge", "global_tree"]

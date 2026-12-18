@@ -23,7 +23,7 @@ analytics notebooks / HTML reports
   ↓
 statistics & experiment design
   ↓
-forecasting / ML (next phase)
+weekly forecasting, MLflow backtests and batch prediction
 ```
 
 ### Stack
@@ -34,6 +34,8 @@ forecasting / ML (next phase)
 - Pandas / NumPy
 - Matplotlib
 - SciPy
+- scikit-learn / LightGBM / XGBoost
+- Optuna / MLflow
 - Pytest / Ruff
 - Power BI (small portfolio demo; final polish pending)
 
@@ -115,6 +117,16 @@ Rendered report:
 
 `reports/03_statistics_experimentation.html`
 
+### 3. Weekly forecasting and MLflow
+
+Across 160 category-week forecasts, repeating the previous week's count had
+the lowest validation MAE (**18.19 items**). The strongest learned model, a
+tuned decision tree, averaged **21.32**. The batch CLI retains the simpler rule.
+On the separate historical holdout, the frozen rule's MAE was **28.65**.
+
+[MLflow results and model decision](docs/mlflow_results.md) ·
+[Backtest protocol](docs/forecasting_backtest.md)
+
 ## SQL implementation map
 
 See `docs/sql_analysis_catalog.md` for a file-by-file map from engineering and business questions to the SQL implementation.
@@ -153,10 +165,10 @@ customer-intelligence-platform/
 
 ## Project status
 
-**Completed:** PostgreSQL data foundation, staging, data quality, star schema, governed SQL analytics, customer/retention analysis, RFM, historical value analysis, statistics, and experiment planning.
+**Completed:** PostgreSQL data foundation, staging, data quality, star schema, governed SQL analytics, customer/retention analysis, RFM, historical value analysis, statistics, experiment planning, weekly batch forecasting, and MLflow backtesting.
 
 **In progress:** portfolio packaging of analytics outputs.
 
-**Next:** forecasting / ML with temporal validation and meaningful naive baselines.
+**Next:** model packaging and version management.
 
 Power BI remains intentionally small and will be revisited for final portfolio polish rather than becoming a second analytics implementation.
