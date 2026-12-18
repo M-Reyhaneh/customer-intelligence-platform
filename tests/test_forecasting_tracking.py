@@ -75,6 +75,14 @@ def test_saved_runs(tmp_path):
         for run in runs:
             assert run.info.status == "FINISHED"
             rid = run.info.run_id
+            assert {f.path for f in client.list_artifacts(rid)} == {
+                "predictions.csv",
+                "weekly.csv",
+                "categories.csv",
+                "comparison.csv",
+                "configuration.json",
+                "environment.json",
+            }
             weekly = client.get_metric_history(rid, "weekly_MAE")
             assert sorted(m.step for m in weekly) == list(range(len(VALIDATION_WEEKS)))
             rows = pd.read_csv(client.download_artifacts(rid, "predictions.csv"))
@@ -86,3 +94,29 @@ def test_saved_runs(tmp_path):
             )
     finally:
         mlflow.set_tracking_uri(old)
+
+
+def test_weekly_metrics_skip_undefined_values_and_preserve_calendar(
+    tmp_path, monkeypatch
+):
+    from forecasting_tracking import log_validation_outputs
+
+    rows = pd.DataFrame(
+        {
+            "week_start": [VALIDATION_WEEKS[5], VALIDATION_WEEKS[2]],
+            "category": ["a", "a"],
+            "actual": [0.0, 4.0],
+            "prediction": [3.0, 2.0],
+            "mase_scale": [0.0, 0.0],
+        }
+    )
+    logged = {}
+    monkeypatch.setattr(
+        mlflow, "log_metrics", lambda values, step: logged.update({step: values})
+    )
+    log_validation_outputs(rows, tmp_path)
+    assert set(logged) == {2, 5}
+    assert logged[2]["weekly_WAPE_pct"] == 50
+    assert "weekly_WAPE_pct" not in logged[5]
+    assert all("weekly_MASE" not in entry for entry in logged.values())
+    assert logged[5]["weekly_bias"] == 3

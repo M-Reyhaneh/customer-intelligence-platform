@@ -121,6 +121,13 @@ def test_nested_search_and_readback(tmp_path, monkeypatch):
         seasonal = next(r for r in children if r.info.run_name == SEASONAL)
         assert "full_MAE" not in seasonal.data.metrics
         assert seasonal.data.metrics["common_n"] == 130
+        for metric in ("MAE", "RMSE", "MASE", "WAPE_pct", "bias"):
+            history = client.get_metric_history(
+                seasonal.info.run_id, "weekly_" + metric
+            )
+            assert sorted(point.step for point in history) == list(range(3, 16))
+        files = {f.path for f in client.list_artifacts(seasonal.info.run_id)}
+        assert files == {"predictions.csv", "weekly.csv", "categories.csv"}
         client.log_metric(seasonal.info.run_id, "common_MAE", 999999, step=2)
         with pytest.raises(ValueError, match="metric mismatch"):
             verify(run_id)

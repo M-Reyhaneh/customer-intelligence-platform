@@ -2,9 +2,7 @@
 
 import argparse
 import json
-import platform
 import tomllib
-from importlib.metadata import version
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -17,8 +15,6 @@ from matplotlib.figure import Figure
 
 from forecasting_artifacts import (
     DECISION_COMMIT,
-    RUNTIME_PACKAGES,
-    csv_bytes,
     git_provenance,
     input_sha256,
     sha256,
@@ -39,9 +35,14 @@ from forecasting_candidates import (
 )
 from forecasting_data import TRAIN_END, VALIDATION_END, validate_weekly_items
 from forecasting_ml import FEATURES
-from forecasting_tracking import SQL_PATH, extract
-
-SERVER = "http://127.0.0.1:5000"
+from forecasting_tracking import (
+    SERVER,
+    SQL_PATH,
+    extract,
+    log_validation_outputs,
+    runtime_environment,
+    write_csv,
+)
 
 
 def settings(path, trials):
@@ -91,11 +92,6 @@ def tune(family, splits, seed, budget):
     }
 
 
-def write_csv(path, frame):
-    path.write_bytes(csv_bytes(frame))
-    return sha256(path.read_bytes())
-
-
 def log_model(name, rows, full, common, params, selected, importance):
     tags = {"phase": "outer_validation", "model": name}
     if selected:
@@ -108,21 +104,9 @@ def log_model(name, rows, full, common, params, selected, importance):
                 mlflow.log_metrics(
                     {prefix + k: float(v) for k, v in scores.items() if np.isfinite(v)}
                 )
-        weekly = metric_table(rows, by=("week_start",))
-        for _, row in weekly.iterrows():
-            mlflow.log_metrics(
-                {
-                    "weekly_" + k: float(row[k])
-                    for k in ("MAE", "WAPE_pct", "bias", "RMSE", "MASE")
-                    if np.isfinite(row[k])
-                },
-                step=int(VALIDATION_WEEKS.get_loc(row.week_start)),
-            )
         with TemporaryDirectory() as temp:
             path = Path(temp)
-            digest = write_csv(path / "predictions.csv", rows)
-            write_csv(path / "weekly.csv", weekly)
-            write_csv(path / "categories.csv", metric_table(rows, by=("category",)))
+            digest = log_validation_outputs(rows, path)
             if not importance.empty:
                 data = importance.copy()
                 data.insert(0, "week_start", VALIDATION_WEEKS)
@@ -181,17 +165,10 @@ def execute(root, weekly, sql, config):
                 "selection_metric": "inner_MAE",
             }
         )
-        packages = {
-            p: version(p) for p in (*RUNTIME_PACKAGES, "mlflow", "optuna", "lightgbm")
-        }
-        mlflow.log_dict(
-            {
-                **packages,
-                "python": platform.python_version(),
-                "xgboost": xgboost.__version__,
-            },
-            "environment.json",
-        )
+        # The installed distribution can be xgboost or xgboost-cpu.
+        environment = runtime_environment("optuna", "lightgbm")
+        environment["xgboost"] = xgboost.__version__
+        mlflow.log_dict(environment, "environment.json")
         mlflow.log_dict(
             {
                 **config,

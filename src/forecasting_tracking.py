@@ -34,6 +34,7 @@ from forecasting_db import DatabaseExtractionError
 from forecasting_final import SELECTED_CATEGORIES
 from forecasting_ml import FEATURES, ML_MODELS, make_model, walk_forward_ml
 
+SERVER = "http://127.0.0.1:5000"
 SQL_PATH = "sql/27_forecasting_weekly_items.sql"
 TOTALS = """
 SELECT date_trunc('week', order_purchase_date)::date, count(*)
@@ -97,6 +98,39 @@ def evaluate(weekly, models):
     return predictions
 
 
+def runtime_environment(*extra_packages):
+    packages = (*RUNTIME_PACKAGES, "mlflow", *extra_packages)
+    return {
+        **{name: version(name) for name in packages},
+        "python": platform.python_version(),
+    }
+
+
+def write_csv(path, frame):
+    content = csv_bytes(frame)
+    path.write_bytes(content)
+    return sha256(content)
+
+
+def log_validation_outputs(rows, directory):
+    """Log weekly scores on the original calendar and stage the three shared CSVs."""
+    weekly = metric_table(rows, by=("week_start",))
+    for _, row in weekly.iterrows():
+        # A 52-week lag first becomes available at step 3, not step 0.
+        step = int(VALIDATION_WEEKS.get_loc(row.week_start))
+        mlflow.log_metrics(
+            {
+                "weekly_" + key: float(row[key])
+                for key in ("MAE", "RMSE", "WAPE_pct", "MASE", "bias")
+                if np.isfinite(row[key])
+            },
+            step=step,
+        )
+    write_csv(directory / "weekly.csv", weekly)
+    write_csv(directory / "categories.csv", metric_table(rows, by=("category",)))
+    return write_csv(directory / "predictions.csv", rows)
+
+
 def track(root, weekly, sql, config):
     predictions = evaluate(weekly, config["models"])
     table = metric_table(predictions)
@@ -114,12 +148,10 @@ def track(root, weekly, sql, config):
         "purpose": "validation_replay",
         "tracking_script_sha256": sha256(Path(__file__).read_bytes()),
     }
-    environment = {name: version(name) for name in (*RUNTIME_PACKAGES, "mlflow")}
-    environment["python"] = platform.python_version()
+    environment = runtime_environment()
     mlflow.set_experiment(config["experiment"])
     for model in config["models"]:
         rows = predictions.loc[predictions.model == model].dropna(axis=1, how="all")
-        folds = metric_table(rows, by=("week_start",))
         metrics = forecast_metrics(rows)
         metrics["MAE_minus_naive"] = metrics["MAE"] - reference
         params = {
@@ -144,25 +176,12 @@ def track(root, weekly, sql, config):
         with mlflow.start_run(run_name=model, tags=tags) as run:
             mlflow.log_params(params)
             mlflow.log_metrics({k: v for k, v in metrics.items() if np.isfinite(v)})
-            for step, fold in folds.iterrows():
-                mlflow.log_metrics(
-                    {
-                        "weekly_" + k: float(fold[k])
-                        for k in ("MAE", "RMSE", "WAPE_pct", "MASE", "bias")
-                        if np.isfinite(fold[k])
-                    },
-                    step=step,
-                )
             mlflow.log_dict(environment, "environment.json")
             mlflow.log_dict(config, "configuration.json")
             with TemporaryDirectory() as directory:
-                for name, frame in {
-                    "predictions": rows,
-                    "comparison": table,
-                    "weekly": folds,
-                    "categories": metric_table(rows, by=("category",)),
-                }.items():
-                    (Path(directory) / f"{name}.csv").write_bytes(csv_bytes(frame))
+                path = Path(directory)
+                log_validation_outputs(rows, path)
+                write_csv(path / "comparison.csv", table)
                 mlflow.log_artifacts(directory)
             run_id = run.info.run_id
         print(model, run_id, "MAE", metrics["MAE"])
@@ -178,7 +197,7 @@ def main():
     root = Path.cwd()
     config = tomllib.loads((root / "tracking.toml").read_text(encoding="utf-8"))
     sql = (root / SQL_PATH).read_text(encoding="utf-8")
-    mlflow.set_tracking_uri("http://127.0.0.1:5000")
+    mlflow.set_tracking_uri(SERVER)
     mlflow.MlflowClient().search_experiments(max_results=1)
     track(root, extract(root, sql), sql, config)
 
