@@ -34,7 +34,7 @@ jobs:
         with:
           python-version: '3.14.4'
       - name: Install project and test tools
-        run: python -m pip install -e '.[dev,backtest]'
+        run: python -m pip install -e '.[dev,backtest,api]'
       - name: Lint and imports
         run: |
           python -m ruff check .

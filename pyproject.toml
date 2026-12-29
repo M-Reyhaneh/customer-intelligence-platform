@@ -23,19 +23,21 @@ olist-backtest = "forecasting_backtest:main"
 
 [project.optional-dependencies]
 tracking = ["mlflow==3.18.1"]
+api = ["mlflow==3.18.1", "fastapi>=0.120,<1", "pydantic>=2.12,<3", "uvicorn>=0.35,<1"]
 backtest = [
     "mlflow==3.18.1", "optuna==5.1.0", "lightgbm==4.7.0",
     "xgboost-cpu==3.4.1; sys_platform == 'linux' and platform_machine == 'x86_64'",
     "xgboost==3.4.1; sys_platform != 'linux' or platform_machine != 'x86_64'",
 ]
 dev = [
+    "httpx>=0.28,<1",
     "pytest>=9",
     "ruff>=0.6",
     "jupyter>=1.1",
 ]
 
 [tool.setuptools]
-py-modules = ["data_cleaning", "forecasting_data", "forecasting_diagnostics", "forecasting_baselines", "forecasting_statistical", "forecasting_ml", "forecasting_final", "forecasting_predictor", "forecasting_config", "forecasting_batch_data", "forecasting_db", "forecasting_artifacts", "forecasting_pipeline", "forecasting_cli", "forecasting_tracking", "forecasting_backtest", "forecasting_candidates"]
+py-modules = ["data_cleaning", "forecasting_data", "forecasting_diagnostics", "forecasting_baselines", "forecasting_statistical", "forecasting_ml", "forecasting_final", "forecasting_predictor", "forecasting_config", "forecasting_batch_data", "forecasting_db", "forecasting_artifacts", "forecasting_pipeline", "forecasting_cli", "forecasting_tracking", "forecasting_backtest", "forecasting_candidates", "forecasting_api"]
 package-dir = {"" = "src"}
 
 [tool.pytest.ini_options]
